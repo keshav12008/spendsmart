@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendSmart — Student Budget & Expense Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-bg': '#F4F7FB',
+                        'brand-navy-dark': '#0D1E36',
+                        'brand-navy-mid': '#173A60',
+                        'brand-blue': '#2764D8',
+                        'brand-teal': '#13B89A',
+                        'brand-card': '#FFFFFF',
+                        'brand-text': '#1E2C42',
+                        'brand-muted': '#78869B',
+                        'brand-border': '#E4EAF2',
+                        'brand-warning': '#F59E0B',
+                        'brand-danger': '#EF4444'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F4F7FB;
+            color: #1E2C42;
+        }
+        .sidebar-gradient {
+            background: linear-gradient(180deg, #0D1E36 0%, #173A60 100%);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #F4F7FB;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col custom-scrollbar selection:bg-brand-blue selection:text-white">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- AUTHENTICATION CONTAINER -->
+    <div id="auth-screen" class="fixed inset-0 z-40 bg-brand-bg flex items-center justify-center p-4 custom-scrollbar overflow-y-auto">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-xl border border-brand-border overflow-hidden fade-in my-auto">
+            <!-- Header Banner -->
+            <div class="sidebar-gradient p-6 text-center text-white relative">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md mb-3 border border-white/20">
+                    <i class="fa-solid font-bold text-2xl text-brand-teal fa-wallet"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">SpendSmart</h1>
+                <p class="text-xs text-blue-200 mt-1 uppercase tracking-widest font-semibold">Track · Plan · Save</p>
+                <span class="mt-2 inline-block px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-teal/20 text-brand-teal border border-brand-teal/30">
+                    Student Finance Edition (₹)
+                </span>
+            </div>
+
+            <!-- Auth Body -->
+            <div class="p-6">
+                <!-- Nav Tabs -->
+                <div class="flex border-b border-brand-border mb-6">
+                    <button id="tab-login-btn" onclick="switchAuthTab('login')" class="flex-1 py-2 text-center text-sm font-semibold border-b-2 border-brand-blue text-brand-blue transition-colors">
+                        Log In
+                    </button>
+                    <button id="tab-register-btn" onclick="switchAuthTab('register')" class="flex-1 py-2 text-center text-sm font-semibold border-b-2 border-transparent text-brand-muted hover:text-brand-text transition-colors">
+                        Register
+                    </button>
+                </div>
+
+                <!-- LOGIN FORM -->
+                <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-text uppercase mb-1">Email Address</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-brand-muted"><i class="fa-solid fa-envelope text-sm"></i></span>
+                            <input type="email" id="login-email" required placeholder="student@college.edu.in" class="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-semibold text-brand-text uppercase">Password</label>
+                            <button type="button" onclick="switchAuthTab('forgot')" class="text-xs text-brand-blue hover:underline">Forgot?</button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-brand-muted"><i class="fa-solid fa-lock text-sm"></i></span>
+                            <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-9 pr-10 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                            <button type="button" onclick="togglePasswordVisibility('login-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-brand-muted hover:text-brand-text">
+                                <i class="fa-solid fa-eye text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-brand-blue hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                        <span>Log In to Dashboard</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                    <div class="text-center pt-2">
+                        <button type="button" onclick="loadDemoAccount()" class="text-xs text-brand-teal font-medium hover:underline">
+                            <i class="fa-solid fa-bolt mr-1"></i> Quick Demo Access (Aarav Sharma)
+                        </button>
+                    </div>
+                </form>
+
+                <!-- REGISTER FORM -->
+                <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-text uppercase mb-1">Full Name</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-brand-muted"><i class="fa-solid fa-user text-sm"></i></span>
+                            <input type="text" id="reg-name" required placeholder="Aarav Sharma" class="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-text uppercase mb-1">College Email</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-brand-muted"><i class="fa-solid fa-envelope text-sm"></i></span>
+                            <input type="email" id="reg-email" required placeholder="aarav@university.ac.in" class="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-text uppercase mb-1">Create Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-brand-muted"><i class="fa-solid fa-lock text-sm"></i></span>
+                            <input type="password" id="reg-password" minlength="6" required placeholder="At least 6 characters" class="w-full pl-9 pr-10 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                            <button type="button" onclick="togglePasswordVisibility('reg-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-brand-muted hover:text-brand-text">
+                                <i class="fa-solid fa-eye text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-brand-blue hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                        <span>Send OTP Verification Code</span>
+                        <i class="fa-solid fa-paper-plane text-xs"></i>
+                    </button>
+                </form>
+
+                <!-- FORGOT PASSWORD FORM -->
+                <form id="form-forgot" onsubmit="handleForgotPassword(event)" class="space-y-4 hidden">
+                    <p class="text-xs text-brand-muted mb-3">Enter your registered email address and we will generate a password reset verification flow.</p>
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-text uppercase mb-1">Registered Email</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-brand-muted"><i class="fa-solid fa-envelope text-sm"></i></span>
+                            <input type="email" id="forgot-email" required placeholder="student@college.edu.in" class="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-sm focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-brand-blue hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition-all">
+                        Reset Password
+                    </button>
+                    <div class="text-center">
+                        <button type="button" onclick="switchAuthTab('login')" class="text-xs text-brand-blue hover:underline">
+                            Back to Login
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- OTP VERIFICATION MODAL -->
+    <div id="otp-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl border border-brand-border fade-in">
+            <div class="w-12 h-12 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h3 class="text-lg font-bold text-brand-text">Email Verification Required</h3>
+            <p class="text-xs text-brand-muted mt-1">We sent a 6-digit OTP code to <br><span id="otp-target-email" class="font-semibold text-brand-text">user@domain.com</span></p>
+
+            <!-- Test Mode OTP Alert box -->
+            <div class="my-4 p-3 bg-teal-50 border border-teal-200 rounded-xl text-left">
+                <div class="flex items-center gap-2 text-xs font-bold text-brand-teal">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Dev/Simulation Mode Active:</span>
+                </div>
+                <p class="text-[11px] text-gray-700 mt-0.5">Your test OTP code is: <strong id="simulated-otp-code" class="text-brand-blue text-sm tracking-widest font-mono">123456</strong></p>
+            </div>
+
+            <!-- OTP Input Grid -->
+            <div class="flex justify-center gap-2 my-4" id="otp-inputs">
+                <input type="text" maxlength="1" class="w-10 h-12 text-center text-lg font-bold border border-brand-border rounded-lg bg-gray-50 focus:border-brand-blue focus:bg-white focus:outline-none" onkeyup="moveOtpFocus(this, 0)">
+                <input type="text" maxlength="1" class="w-10 h-12 text-center text-lg font-bold border border-brand-border rounded-lg bg-gray-50 focus:border-brand-blue focus:bg-white focus:outline-none" onkeyup="moveOtpFocus(this, 1)">
+                <input type="text" maxlength="1" class="w-10 h-12 text-center text-lg font-bold border border-brand-border rounded-lg bg-gray-50 focus:border-brand-blue focus:bg-white focus:outline-none" onkeyup="moveOtpFocus(this, 2)">
+                <input type="text" maxlength="1" class="w-10 h-12 text-center text-lg font-bold border border-brand-border rounded-lg bg-gray-50 focus:border-brand-blue focus:bg-white focus:outline-none" onkeyup="moveOtpFocus(this, 3)">
+                <input type="text" maxlength="1" class="w-10 h-12 text-center text-lg font-bold border border-brand-border rounded-lg bg-gray-50 focus:border-brand-blue focus:bg-white focus:outline-none" onkeyup="moveOtpFocus(this, 4)">
+                <input type="text" maxlength="1" class="w-10 h-12 text-center text-lg font-bold border border-brand-border rounded-lg bg-gray-50 focus:border-brand-blue focus:bg-white focus:outline-none" onkeyup="moveOtpFocus(this, 5)">
+            </div>
+
+            <button onclick="verifyOtpCode()" class="w-full py-2.5 bg-brand-blue hover:bg-blue-700 text-white font-semibold rounded-xl text-sm transition-all shadow">
+                Verify Account
+            </button>
+
+            <div class="mt-4 text-xs text-brand-muted flex justify-between items-center">
+                <span>Resend code in: <strong id="otp-timer">30</strong>s</span>
+                <button id="resend-otp-btn" disabled onclick="resendOtpCode()" class="text-brand-blue font-semibold hover:underline disabled:opacity-40 disabled:no-underline">Resend OTP</button>
+            </div>
+            <button onclick="closeOtpModal()" class="mt-4 text-xs text-gray-400 hover:text-gray-600">Cancel</button>
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION WORKSPACE -->
+    <div id="app-workspace" class="flex-1 flex flex-col md:flex-row min-h-screen">
+        
+        <!-- SIDEBAR NAVIGATION -->
+        <aside id="sidebar" class="sidebar-gradient text-white w-full md:w-64 flex-shrink-0 flex flex-col justify-between border-r border-slate-800 z-20">
+            <div>
+                <!-- Brand Logo Header -->
+                <div class="p-6 flex items-center justify-between border-b border-white/10">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-brand-teal/20 border border-brand-teal/40 flex items-center justify-center text-brand-teal text-xl font-bold shadow-inner">
+                            <i class="fa-solid fa-wallet"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-lg leading-tight tracking-tight">SpendSmart</h2>
+                            <p class="text-[10px] text-teal-300 font-medium tracking-wider uppercase">Student Tracker</p>
+                        </div>
+                    </div>
+                    <!-- Mobile Menu Toggle Button -->
+                    <button class="md:hidden text-gray-300 hover:text-white" onclick="toggleMobileSidebar()">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="p-4 space-y-1.5" id="nav-menu">
+                    <button onclick="navigateToView('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-white/10 text-white border border-white/10 shadow-sm">
+                        <i class="fa-solid fa-chart-pie w-5 text-center text-brand-teal"></i>
+                        <span>Dashboard</span>
+                    </button>
+
+                    <button onclick="navigateToView('add-expense')" id="nav-add-expense" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-white/5 hover:text-white">
+                        <i class="fa-solid fa-circle-plus w-5 text-center"></i>
+                        <span>Add Expense</span>
+                    </button>
+
+                    <button onclick="navigateToView('my-expenses')" id="nav-my-expenses" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-white/5 hover:text-white">
+                        <i class="fa-solid fa-receipt w-5 text-center"></i>
+                        <span>My Expenses</span>
+                    </button>
+
+                    <button onclick="navigateToView('budget-goals')" id="nav-budget-goals" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-white/5 hover:text-white">
+                        <i class="fa-solid fa-bullseye w-5 text-center"></i>
+                        <span>Budget & Goals</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Sidebar Footer & Dev Tools -->
+            <div class="p-4 border-t border-white/10 space-y-3">
+                <button onclick="openBackendModal()" class="w-full py-2.5 px-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs text-teal-300 flex items-center justify-center gap-2 transition-all">
+                    <i class="fa-solid fa-server"></i>
+                    <span>Backend Architecture & SQL</span>
+                </button>
+                <div class="text-center">
+                    <p class="text-[11px] text-slate-400 font-medium">SpendSmart v2.4 (INR ₹)</p>
+                    <p class="text-[10px] text-slate-500 mt-0.5">Track · Plan · Save</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CONTENT AREA -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-y-auto custom-scrollbar">
+            
+            <!-- TOP BAR HEADER -->
+            <header class="bg-white border-b border-brand-border px-6 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+                <div>
+                    <h1 class="text-xl font-bold text-brand-text tracking-tight">Your money, made clearer.</h1>
+                    <p class="text-xs text-brand-muted">Here’s your spending snapshot for this month.</p>
+                </div>
+
+                <!-- User Avatar & Profile Dropdown -->
+                <div class="relative">
+                    <button onclick="toggleUserDropdown()" class="flex items-center gap-3 p-1.5 rounded-full hover:bg-gray-100 transition-colors focus:outline-none">
+                        <div id="user-avatar" class="w-9 h-9 rounded-full bg-brand-blue text-white flex items-center justify-center font-bold text-sm shadow">
+                            AS
+                        </div>
+                        <div class="text-left hidden sm:block">
+                            <div id="user-display-name" class="text-xs font-bold text-brand-text leading-tight">Aarav Sharma</div>
+                            <div id="user-display-email" class="text-[10px] text-brand-muted">aarav@college.edu.in</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-xs text-brand-muted ml-1"></i>
+                    </button>
+
+                    <!-- Dropdown Content -->
+                    <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-brand-border py-1 z-30 fade-in">
+                        <div class="px-4 py-2 border-b border-brand-border">
+                            <p class="text-xs font-bold text-brand-text" id="dropdown-user-name">Aarav Sharma</p>
+                            <p class="text-[10px] text-brand-muted truncate" id="dropdown-user-email">aarav@college.edu.in</p>
+                        </div>
+                        <button onclick="openBackendModal()" class="w-full text-left px-4 py-2 text-xs text-brand-text hover:bg-gray-50 flex items-center gap-2">
+                            <i class="fa-solid fa-database text-brand-blue"></i> SQL / PHP Setup
+                        </button>
+                        <div class="border-t border-brand-border my-1"></div>
+                        <button onclick="handleLogout()" class="w-full text-left px-4 py-2 text-xs text-brand-danger hover:bg-red-50 flex items-center gap-2 font-semibold">
+                            <i class="fa-solid fa-right-from-bracket"></i> Log Out
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- VIEW 1: DASHBOARD -->
+            <section id="view-dashboard" class="p-6 space-y-6 fade-in">
+                
+                <!-- 4 SUMMARY CARDS GRID -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Card 1: Monthly Budget -->
+                    <div class="bg-brand-card p-5 rounded-2xl border border-brand-border shadow-sm flex flex-col justify-between hover:border-blue-200 transition-all">
+                        <div class="flex items-center justify-between text-brand-muted mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Monthly Budget</span>
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 text-brand-blue flex items-center justify-center text-sm">
+                                <i class="fa-solid fa-wallet"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-brand-text tracking-tight" id="dash-budget-val">₹8,000</div>
+                            <p class="text-[11px] text-brand-muted mt-0.5">Your planned limit.</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Total Spent -->
+                    <div class="bg-brand-card p-5 rounded-2xl border border-brand-border shadow-sm flex flex-col justify-between hover:border-blue-200 transition-all">
+                        <div class="flex items-center justify-between text-brand-muted mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Total Spent</span>
+                            <div class="w-8 h-8 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center text-sm">
+                                <i class="fa-solid fa-credit-card"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-brand-text tracking-tight" id="dash-spent-val">₹0</div>
+                            <p class="text-[11px] text-brand-muted mt-0.5" id="dash-tx-count">0 transactions this month</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Remaining -->
+                    <div class="bg-brand-card p-5 rounded-2xl border border-brand-border shadow-sm flex flex-col justify-between hover:border-blue-200 transition-all">
+                        <div class="flex items-center justify-between text-brand-muted mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Remaining</span>
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-brand-teal flex items-center justify-center text-sm" id="dash-remaining-icon-bg">
+                                <i class="fa-solid fa-piggy-bank"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-brand-text tracking-tight" id="dash-remaining-val">₹8,000</div>
+                            <p class="text-[11px] text-brand-muted mt-0.5" id="dash-remaining-status">Safe spending range</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 4: Budget Used -->
+                    <div class="bg-brand-card p-5 rounded-2xl border border-brand-border shadow-sm flex flex-col justify-between hover:border-blue-200 transition-all">
+                        <div class="flex items-center justify-between text-brand-muted mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Budget Used</span>
+                            <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm">
+                                <i class="fa-solid fa-chart-line"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex items-baseline justify-between mb-1">
+                                <span class="text-2xl font-bold text-brand-text tracking-tight" id="dash-used-pct">0%</span>
+                                <span class="text-[10px] font-semibold text-brand-muted" id="dash-used-ratio">₹0 / ₹8,000</span>
+                            </div>
+                            <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                                <div id="dash-used-bar" class="bg-brand-blue h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QUICK ACTIONS BAR -->
+                <div class="bg-white p-4 rounded-2xl border border-brand-border shadow-sm flex flex-wrap gap-3 items-center justify-between">
+                    <span class="text-xs font-bold text-brand-text uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-bolt text-brand-teal"></i> Quick Actions:
+                    </span>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="navigateToView('add-expense')" class="px-3.5 py-2 bg-brand-blue hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-sm">
+                            <i class="fa-solid fa-plus"></i> Add New Expense
+                        </button>
+                        <button onclick="navigateToView('my-expenses')" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-brand-text rounded-xl text-xs font-semibold flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-list-check"></i> View All Expenses
+                        </button>
+                        <button onclick="navigateToView('budget-goals')" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-brand-text rounded-xl text-xs font-semibold flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-sliders"></i> Monthly Budget
+                        </button>
+                        <button onclick="navigateToView('budget-goals')" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-brand-text rounded-xl text-xs font-semibold flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-bullseye text-brand-teal"></i> Savings Goal
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MIDDLE GRID: CATEGORY BREAKDOWN & SMART INSIGHT & CHARTS -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Left 2 Cols: Category Spending Progress & Visual Chart -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Category Spending Panel -->
+                        <div class="bg-brand-card p-6 rounded-2xl border border-brand-border shadow-sm">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h3 class="font-bold text-brand-text">Spending by Category</h3>
+                                    <p class="text-xs text-brand-muted">Sorted from highest to lowest expenditure</p>
+                                </div>
+                                <span class="text-xs font-semibold text-brand-blue bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+                                    Current Calendar Month
+                                </span>
+                            </div>
+
+                            <div id="category-progress-container" class="space-y-3.5">
+                                <!-- Dynamic Progress Bars Inserted via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Charts Section -->
+                        <div class="bg-brand-card p-6 rounded-2xl border border-brand-border shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-brand-text">Expense Distribution Visualizer</h3>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="switchChartType('pie')" id="btn-chart-pie" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-blue text-white">Pie</button>
+                                    <button onclick="switchChartType('bar')" id="btn-chart-bar" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-gray-100 text-brand-muted hover:bg-gray-200">Bar</button>
+                                </div>
+                            </div>
+                            <div class="h-64 relative flex items-center justify-center">
+                                <canvas id="expenseChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Col: Smart Spending Insight & Goal Status -->
+                    <div class="space-y-6">
+                        <!-- Smart Insight Card -->
+                        <div class="bg-gradient-to-br from-brand-navy-dark to-brand-navy-mid p-6 rounded-2xl text-white shadow-md relative overflow-hidden">
+                            <div class="absolute -right-4 -bottom-4 opacity-10 text-8xl text-white pointer-events-none">
+                                <i class="fa-solid fa-lightbulb"></i>
+                            </div>
+                            <div class="flex items-center gap-2 text-brand-teal text-xs font-bold uppercase tracking-wider mb-2">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Smart Spending Insight</span>
+                            </div>
+                            <h4 class="font-bold text-base mb-2" id="insight-title">Analyzing your habits...</h4>
+                            <p class="text-xs text-slate-300 leading-relaxed mb-4" id="insight-body">
+                                Keep recording your daily expenses to unlock personalized spending advice tailored for college life.
+                            </p>
+                            <div class="p-3 bg-white/10 backdrop-blur-sm rounded-xl border border-white/10 text-xs flex items-center gap-3">
+                                <i class="fa-solid fa-shield-cat text-lg text-brand-teal"></i>
+                                <span id="insight-tip" class="text-slate-200">Tip: Track every ₹10 chai or snack to stay on budget!</span>
+                            </div>
+                        </div>
+
+                        <!-- Savings Goal Widget Snapshot -->
+                        <div class="bg-brand-card p-6 rounded-2xl border border-brand-border shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-brand-text text-sm">Target Savings Goal</h3>
+                                <button onclick="navigateToView('budget-goals')" class="text-xs text-brand-blue font-semibold hover:underline">Manage</button>
+                            </div>
+                            <div id="dash-goal-widget">
+                                <div class="flex justify-between items-center text-xs font-semibold mb-1">
+                                    <span id="dash-goal-title" class="text-brand-text">New Headphones</span>
+                                    <span id="dash-goal-pct" class="text-brand-teal">0%</span>
+                                </div>
+                                <div class="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden my-2">
+                                    <div id="dash-goal-bar" class="bg-brand-teal h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <div class="flex justify-between text-[11px] text-brand-muted">
+                                    <span>Saved: <strong id="dash-goal-saved" class="text-brand-text">₹0</strong></span>
+                                    <span>Target: <strong id="dash-goal-target" class="text-brand-text">₹5,000</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECENT TRANSACTIONS TABLE -->
+                <div class="bg-brand-card rounded-2xl border border-brand-border shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-brand-border flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-brand-text">Recent Transactions</h3>
+                            <p class="text-xs text-brand-muted">Latest 5 recorded expenses</p>
+                        </div>
+                        <button onclick="navigateToView('my-expenses')" class="text-xs font-semibold text-brand-blue hover:underline flex items-center gap-1">
+                            <span>View All Expenses</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-gray-50 border-b border-brand-border text-brand-muted uppercase font-semibold">
+                                <tr>
+                                    <th class="p-3.5 pl-6">Description</th>
+                                    <th class="p-3.5">Category</th>
+                                    <th class="p-3.5">Date</th>
+                                    <th class="p-3.5">Amount</th>
+                                    <th class="p-3.5 text-right pr-6">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-transactions-list" class="divide-y divide-brand-border text-brand-text">
+                                <!-- Dynamic rows inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- VIEW 2: ADD EXPENSE -->
+            <section id="view-add-expense" class="p-6 max-w-2xl mx-auto w-full hidden fade-in">
+                <div class="bg-brand-card p-6 sm:p-8 rounded-2xl border border-brand-border shadow-sm">
+                    <div class="border-b border-brand-border pb-4 mb-6">
+                        <h2 class="text-xl font-bold text-brand-text">Add New Expense</h2>
+                        <p class="text-xs text-brand-muted mt-0.5">Record your college purchases, bills, or outings accurately.</p>
+                    </div>
+
+                    <form id="form-add-expense" onsubmit="handleSaveExpense(event)" class="space-y-5">
+                        <!-- Amount -->
+                        <div>
+                            <label class="block text-xs font-bold text-brand-text uppercase mb-1">Amount (₹) *</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-brand-text font-bold text-base">₹</span>
+                                <input type="number" step="0.01" min="0.01" id="exp-amount" required placeholder="0.00" class="w-full pl-8 pr-4 py-3 bg-gray-50 border border-brand-border rounded-xl text-base font-bold text-brand-text focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Grid: Category & Date -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-brand-text uppercase mb-1">Category *</label>
+                                <select id="exp-category" required class="w-full px-3.5 py-3 bg-gray-50 border border-brand-border rounded-xl text-sm font-medium text-brand-text focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                                    <option value="" disabled selected>Select category...</option>
+                                    <option value="Food">Food (Chai, Canteen, Mess)</option>
+                                    <option value="Transport">Transport (Bus, Auto, Metro)</option>
+                                    <option value="College">College (Books, Printouts, Fees)</option>
+                                    <option value="Shopping">Shopping (Clothes, Tech)</option>
+                                    <option value="Entertainment">Entertainment (Movies, Gaming)</option>
+                                    <option value="Rent & Bills">Rent & Bills (PG, Mobile, Wifi)</option>
+                                    <option value="Health">Health (Meds, Gym)</option>
+                                    <option value="Other">Other Miscellaneous</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-brand-text uppercase mb-1">Date *</label>
+                                <input type="date" id="exp-date" required class="w-full px-3.5 py-3 bg-gray-50 border border-brand-border rounded-xl text-sm font-medium text-brand-text focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="block text-xs font-bold text-brand-text uppercase">Description *</label>
+                                <span class="text-[11px] text-brand-muted" id="desc-char-count">0/80</span>
+                            </div>
+                            <input type="text" id="exp-description" maxlength="80" required oninput="updateCharCount(this)" placeholder="e.g. Lunch at canteen with friends" class="w-full px-3.5 py-3 bg-gray-50 border border-brand-border rounded-xl text-sm font-medium text-brand-text focus:outline-none focus:border-brand-blue focus:bg-white transition-all">
+                        </div>
+
+                        <!-- Receipt Drag & Drop Zone -->
+                        <div>
+                            <label class="block text-xs font-bold text-brand-text uppercase mb-1">Receipt Attachment (Optional Image/PDF)</label>
+                            <div id="receipt-dropzone" onclick="document.getElementById('exp-receipt').click()" class="border-2 border-dashed border-brand-border hover:border-brand-blue rounded-xl p-4 text-center cursor-pointer bg-gray-50/50 hover:bg-blue-50/30 transition-all">
+                                <input type="file" id="exp-receipt" accept="image/*,.pdf" class="hidden" onchange="handleReceiptSelect(event)">
+                                <div id="receipt-preview-content" class="space-y-1">
+                                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-brand-muted"></i>
+                                    <p class="text-xs font-semibold text-brand-text">Click or drag & drop receipt file here</p>
+                                    <p class="text-[10px] text-brand-muted">JPG, PNG or PDF up to 5MB</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex items-center gap-3 pt-4">
+                            <button type="submit" id="btn-save-exp" class="flex-1 py-3 bg-brand-blue hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-check"></i>
+                                <span>Save Expense</span>
+                            </button>
+                            <button type="button" onclick="clearExpenseForm()" class="px-5 py-3 bg-gray-100 hover:bg-gray-200 text-brand-text font-semibold rounded-xl transition-all">
+                                Clear
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- VIEW 3: MY EXPENSES -->
+            <section id="view-my-expenses" class="p-6 space-y-6 hidden fade-in">
+                <!-- Controls Header -->
+                <div class="bg-brand-card p-5 rounded-2xl border border-brand-border shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-brand-text">My Expenses History</h2>
+                            <p class="text-xs text-brand-muted">Manage, filter, search and export your spending logs.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportExpensesCSV()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-sm">
+                                <i class="fa-solid fa-file-excel"></i> Export CSV
+                            </button>
+                            <button onclick="navigateToView('add-expense')" class="px-3.5 py-2 bg-brand-blue hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-sm">
+                                <i class="fa-solid fa-plus"></i> Add Expense
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter & Search Controls Bar -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-brand-border">
+                        <!-- Search Box -->
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-brand-muted"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
+                            <input type="text" id="filter-search" oninput="renderExpensesTable()" placeholder="Search description..." class="w-full pl-8 pr-3 py-2 bg-gray-50 border border-brand-border rounded-xl text-xs focus:outline-none focus:border-brand-blue focus:bg-white">
+                        </div>
+
+                        <!-- Category Filter -->
+                        <div>
+                            <select id="filter-category" onchange="renderExpensesTable()" class="w-full px-3 py-2 bg-gray-50 border border-brand-border rounded-xl text-xs focus:outline-none focus:border-brand-blue focus:bg-white">
+                                <option value="ALL">All Categories</option>
+                                <option value="Food">Food</option>
+                                <option value="Transport">Transport</option>
+                                <option value="College">College</option>
+                                <option value="Shopping">Shopping</option>
+                                <option value="Entertainment">Entertainment</option>
+                                <option value="Rent & Bills">Rent & Bills</option>
+                                <option value="Health">Health</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <!-- Date From -->
+                        <div>
+                            <input type="date" id="filter-date-from" onchange="renderExpensesTable()" class="w-full px-3 py-2 bg-gray-50 border border-brand-border rounded-xl text-xs focus:outline-none focus:border-brand-blue focus:bg-white" title="From Date">
+                        </div>
+
+                        <!-- Date To -->
+                        <div>
+                            <input type="date" id="filter-date-to" onchange="renderExpensesTable()" class="w-full px-3 py-2 bg-gray-50 border border-brand-border rounded-xl text-xs focus:outline-none focus:border-brand-blue focus:bg-white" title="To Date">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Expenses Table -->
+                <div class="bg-brand-card rounded-2xl border border-brand-border shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-gray-50 border-b border-brand-border text-brand-muted uppercase font-semibold">
+                                <tr>
+                                    <th class="p-3.5 pl-6">Description</th>
+                                    <th class="p-3.5">Category</th>
+                                    <th class="p-3.5 cursor-pointer hover:text-brand-text" onclick="toggleSort('date')">
+                                        Date <i id="sort-date-icon" class="fa-solid fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="p-3.5 cursor-pointer hover:text-brand-text" onclick="toggleSort('amount')">
+                                        Amount <i id="sort-amount-icon" class="fa-solid fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="p-3.5 text-center">Receipt</th>
+                                    <th class="p-3.5 text-right pr-6">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="full-expenses-list" class="divide-y divide-brand-border text-brand-text">
+                                <!-- Dynamic Expense Rows Inserted Here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 4: BUDGET & GOALS -->
+            <section id="view-budget-goals" class="p-6 space-y-6 hidden fade-in">
+                
+                <!-- Monthly Budget Panel -->
+                <div class="bg-brand-card p-6 sm:p-8 rounded-2xl border border-brand-border shadow-sm space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-border pb-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-brand-text">Monthly Budget Planner</h2>
+                            <p class="text-xs text-brand-muted">Set your limit and monitor monthly spendings.</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-sm text-brand-text">₹</span>
+                                <input type="number" min="1" id="budget-input-val" class="pl-7 pr-3 py-2 bg-gray-50 border border-brand-border rounded-xl text-sm font-bold text-brand-text w-36 focus:outline-none focus:border-brand-blue">
+                            </div>
+                            <button onclick="saveMonthlyBudgetSetting()" class="px-4 py-2 bg-brand-blue hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm">
+                                Save Budget
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress & Alerts Area -->
+                    <div class="space-y-4">
+                        <div id="budget-alert-banner" class="hidden p-4 rounded-xl text-xs font-medium flex items-center gap-3">
+                            <!-- Alert content injected dynamically -->
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center text-xs font-semibold mb-2">
+                                <span class="text-brand-muted">Current Month Progress</span>
+                                <span id="budget-page-pct" class="text-brand-text font-bold">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
+                                <div id="budget-page-bar" class="bg-brand-blue h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <div class="flex justify-between items-center text-xs text-brand-muted mt-2">
+                                <span>Spent: <strong id="budget-page-spent" class="text-brand-text">₹0</strong></span>
+                                <span>Remaining: <strong id="budget-page-remaining" class="text-brand-text">₹8,000</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Savings Goals Panel -->
+                <div class="bg-brand-card p-6 sm:p-8 rounded-2xl border border-brand-border shadow-sm space-y-6">
+                    <div class="border-b border-brand-border pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-bold text-brand-text">Personal Savings Goals</h2>
+                            <p class="text-xs text-brand-muted">Set aside funds for tech, books, trips or emergencies.</p>
+                        </div>
+                        <button onclick="toggleQuickAddGoalFundsModal()" class="px-3.5 py-2 bg-brand-teal/10 hover:bg-brand-teal/20 text-brand-teal rounded-xl text-xs font-bold transition-all border border-brand-teal/30 flex items-center gap-2">
+                            <i class="fa-solid fa-coins"></i>
+                            <span>Quick Add Funds</span>
+                        </button>
+                    </div>
+
+                    <form id="form-savings-goal" onsubmit="handleSaveGoal(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-brand-text uppercase mb-1">Goal Name *</label>
+                            <input type="text" id="goal-name-input" required placeholder="e.g. New Headphones" class="w-full px-3.5 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-xs font-semibold focus:outline-none focus:border-brand-blue">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-text uppercase mb-1">Target Amount (₹) *</label>
+                            <input type="number" min="1" id="goal-target-input" required placeholder="5000" class="w-full px-3.5 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-xs font-semibold focus:outline-none focus:border-brand-blue">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-text uppercase mb-1">Saved Amount (₹) *</label>
+                            <input type="number" min="0" id="goal-saved-input" required placeholder="0" class="w-full px-3.5 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-xs font-semibold focus:outline-none focus:border-brand-blue">
+                        </div>
+                        <div class="sm:col-span-3 flex justify-end">
+                            <button type="submit" class="px-5 py-2.5 bg-brand-teal hover:bg-teal-600 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                                <span>Update Savings Goal</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Active Goal Display Card -->
+                    <div class="p-5 bg-teal-50/50 border border-teal-100 rounded-2xl space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-bold text-brand-text" id="goal-card-title">New Headphones</span>
+                            <span class="text-xs font-bold text-brand-teal px-2.5 py-1 bg-white rounded-full border border-teal-200" id="goal-card-pct">0% Completed</span>
+                        </div>
+                        <div class="w-full bg-teal-100 h-3 rounded-full overflow-hidden">
+                            <div id="goal-card-bar" class="bg-brand-teal h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center text-xs pt-2">
+                            <div class="bg-white p-2 rounded-xl border border-teal-100">
+                                <span class="block text-[10px] text-brand-muted uppercase font-bold">Target</span>
+                                <span class="font-bold text-brand-text" id="goal-card-target">₹5,000</span>
+                            </div>
+                            <div class="bg-white p-2 rounded-xl border border-teal-100">
+                                <span class="block text-[10px] text-brand-muted uppercase font-bold">Saved</span>
+                                <span class="font-bold text-brand-teal" id="goal-card-saved">₹0</span>
+                            </div>
+                            <div class="bg-white p-2 rounded-xl border border-teal-100">
+                                <span class="block text-[10px] text-brand-muted uppercase font-bold">Remaining</span>
+                                <span class="font-bold text-orange-600" id="goal-card-remaining">₹5,000</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- QUICK ADD FUNDS TO SAVINGS MODAL -->
+    <div id="add-funds-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-brand-border fade-in space-y-4">
+            <div class="flex justify-between items-center border-b border-brand-border pb-3">
+                <h3 class="text-base font-bold text-brand-text"><i class="fa-solid fa-coins text-brand-teal mr-2"></i>Deposit to Savings</h3>
+                <button onclick="toggleQuickAddGoalFundsModal()" class="text-brand-muted hover:text-brand-text"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-brand-text uppercase mb-1">Amount to Add (₹)</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center font-bold text-sm text-brand-text">₹</span>
+                    <input type="number" min="1" id="quick-funds-amount" placeholder="500" class="w-full pl-8 pr-3 py-2.5 bg-gray-50 border border-brand-border rounded-xl text-sm font-bold text-brand-text focus:outline-none focus:border-brand-teal">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="toggleQuickAddGoalFundsModal()" class="px-4 py-2 bg-gray-100 text-brand-text text-xs font-semibold rounded-xl">Cancel</button>
+                <button onclick="depositGoalFunds()" class="px-4 py-2 bg-brand-teal text-white text-xs font-semibold rounded-xl shadow">Deposit Funds</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECEIPT VIEWER MODAL -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-brand-border fade-in text-center">
+            <div class="flex justify-between items-center border-b border-brand-border pb-3 mb-4">
+                <h3 class="text-sm font-bold text-brand-text" id="receipt-modal-title">Receipt Attachment</h3>
+                <button onclick="closeReceiptModal()" class="text-brand-muted hover:text-brand-text"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="receipt-view-area" class="min-h-[200px] flex items-center justify-center bg-gray-50 rounded-xl border border-brand-border p-2">
+                <!-- Preview injected here -->
+            </div>
+            <button onclick="closeReceiptModal()" class="mt-4 px-5 py-2 bg-brand-blue text-white text-xs font-semibold rounded-xl">Close</button>
+        </div>
+    </div>
+
+    <!-- BACKEND ARCHITECTURE & SETUP GUIDE MODAL -->
+    <div id="backend-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-brand-border fade-in">
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-brand-border flex items-center justify-between sidebar-gradient text-white rounded-t-2xl">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-server text-brand-teal text-xl"></i>
+                    <div>
+                        <h3 class="text-base font-bold">Backend Architecture & SQL Database Setup</h3>
+                        <p class="text-xs text-blue-200">PHP API Script, MySQL Schema, & Local XAMPP Setup</p>
+                    </div>
+                </div>
+                <button onclick="closeBackendModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <!-- Modal Content Body -->
+            <div class="p-6 overflow-y-auto custom-scrollbar space-y-6 text-xs text-brand-text">
+                <!-- Overview -->
+                <div>
+                    <h4 class="font-bold text-sm text-brand-blue mb-1"><i class="fa-solid fa-circle-info mr-1"></i> Development Integration Overview</h4>
+                    <p class="text-brand-muted leading-relaxed">
+                        SpendSmart is currently running with persistent local browser database synchronization for seamless instant testing. 
+                        Below are the complete, ready-to-deploy **PHP REST API** backend script (`api.php`) and **MySQL Database Schema** (`schema.sql`) for deployment to XAMPP, Apache, or MySQL hosting environments.
+                    </p>
+                </div>
+
+                <!-- Database Schema Code Box -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold uppercase tracking-wider text-[11px] text-brand-text">1. MySQL Database Schema (`schema.sql`)</span>
+                        <button onclick="copyCode('sql-code-block')" class="text-[11px] text-brand-blue font-semibold hover:underline"><i class="fa-regular fa-copy mr-1"></i>Copy SQL</button>
+                    </div>
+                    <pre id="sql-code-block" class="bg-slate-900 text-teal-300 p-4 rounded-xl text-[11px] font-mono overflow-x-auto custom-scrollbar leading-relaxed">
+CREATE DATABASE IF NOT EXISTS spend_smart_db;
+USE spend_smart_db;
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    email_verified TINYINT(1) DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS expenses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    description VARCHAR(80) NOT NULL,
+    expense_date DATE NOT NULL,
+    receipt_path VARCHAR(255) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS budgets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    month INT NOT NULL,
+    year INT NOT NULL,
+    budget_amount DECIMAL(10,2) DEFAULT 8000.00,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY user_month_year (user_id, month, year),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS savings_goals (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    goal_name VARCHAR(100) NOT NULL,
+    target_amount DECIMAL(10,2) NOT NULL,
+    saved_amount DECIMAL(10,2) DEFAULT 0.00,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS email_verification_codes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    code_hash VARCHAR(255) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    attempts INT DEFAULT 0,
+    verified_at DATETIME DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);</pre>
+                </div>
+
+                <!-- PHP API Endpoints Code Box -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold uppercase tracking-wider text-[11px] text-brand-text">2. PHP Backend API Script (`api.php`)</span>
+                        <button onclick="copyCode('php-code-block')" class="text-[11px] text-brand-blue font-semibold hover:underline"><i class="fa-regular fa-copy mr-1"></i>Copy PHP</button>
+                    </div>
+                    <pre id="php-code-block" class="bg-slate-900 text-amber-200 p-4 rounded-xl text-[11px] font-mono overflow-x-auto custom-scrollbar leading-relaxed">
+&lt;?php
+// api.php - SpendSmart PHP Backend REST Controller
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+
+$db_host = 'localhost';
+$db_user = 'root';
+$db_pass = '';
+$db_name = 'spend_smart_db';
+
+try {
+    $pdo = new PDO("mysql:host=$db_host;dbname=$db_name;charset=utf8mb4", $db_user, $db_pass, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+    ]);
+} catch (PDOException $e) {
+    echo json_encode(['error' => 'Database connection failed: ' . $e->getMessage()]);
+    exit;
+}
+
+$action = $_GET['action'] ?? '';
+
+if ($action === 'register') {
+    $data = json_decode(file_get_contents('php_input'), true);
+    $hash = password_hash($data['password'], PASSWORD_BCRYPT);
+    $stmt = $pdo->prepare("INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)");
+    $stmt->execute([$data['name'], $data['email'], $hash]);
+    echo json_encode(['success' => true, 'user_id' => $pdo->lastInsertId()]);
+} 
+elseif ($action === 'add_expense') {
+    $data = json_decode(file_get_contents('php_input'), true);
+    $stmt = $pdo->prepare("INSERT INTO expenses (user_id, amount, category, description, expense_date) VALUES (?, ?, ?, ?, ?)");
+    $stmt->execute([$data['user_id'], $data['amount'], $data['category'], $data['description'], $data['expense_date']]);
+    echo json_encode(['success' => true, 'expense_id' => $pdo->lastInsertId()]);
+}
+?&gt;</pre>
+                </div>
+
+                <!-- Setup Instructions -->
+                <div class="bg-gray-50 p-4 rounded-xl border border-brand-border space-y-2">
+                    <h5 class="font-bold text-brand-text">3. Setup & SMTP Email Configuration</h5>
+                    <ol class="list-decimal pl-4 space-y-1 text-brand-muted">
+                        <li>Install XAMPP/WAMP and start MySQL & Apache modules.</li>
+                        <li>Open phpMyAdmin and execute the SQL schema above to create tables.</li>
+                        <li>Place `api.php` into `htdocs/spendsmart/` directory.</li>
+                        <li>For production SMTP OTP verification, configure PHPMailer or SendGrid credentials in `api.php`.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 border-t border-brand-border bg-gray-50 flex justify-end rounded-b-2xl">
+                <button onclick="closeBackendModal()" class="px-5 py-2 bg-brand-blue text-white text-xs font-semibold rounded-xl">Got It</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           GLOBAL APPLICATION STATE & DATA STRUCTURES
+           ========================================================================== */
+        
+        // Demo User Accounts DB
+        const DEFAULT_DEMO_USERS = [
+            {
+                id: "usr_demo_1",
+                name: "Aarav Sharma",
+                email: "aarav@college.edu.in",
+                password: "password123",
+                verified: true,
+                monthlyBudget: 8000,
+                savingsGoal: {
+                    name: "New Headphones",
+                    target: 5000,
+                    saved: 1500
+                }
+            }
+        ];
+
+        // Demo Expenses DB
+        const DEFAULT_DEMO_EXPENSES = [
+            { id: "exp_1", userId: "usr_demo_1", amount: 120.00, category: "Food", description: "Canteen Samosa & Chai", date: getFormattedDate(0), receipt: null },
+            { id: "exp_2", userId: "usr_demo_1", amount: 450.00, category: "College", description: "Engineering Textbook Photocopy", date: getFormattedDate(-2), receipt: null },
+            { id: "exp_3", userId: "usr_demo_1", amount: 80.00, category: "Transport", description: "Auto fare to College Campus", date: getFormattedDate(-3), receipt: null },
+            { id: "exp_4", userId: "usr_demo_1", amount: 1200.00, category: "Rent & Bills", description: "Mobile Recharge & Wifi Share", date: getFormattedDate(-5), receipt: null },
+            { id: "exp_5", userId: "usr_demo_1", amount: 350.00, category: "Entertainment", description: "Movie ticket discount show", date: getFormattedDate(-7), receipt: null }
+        ];
+
+        // State variables
+        let users = [];
+        let expenses = [];
+        let currentUser = null;
+        let pendingRegistration = null;
+        let activeOtpCode = "";
+        let otpTimerInterval = null;
+        let activeChart = null;
+        let activeChartType = 'pie';
+        let sortConfig = { field: 'date', order: 'desc' };
+        let activeDeleteId = null;
+
+        /* ==========================================================================
+           INITIALIZATION & LOCAL STORAGE PERSISTENCE
+           ========================================================================== */
+
+        window.onload = function() {
+            loadDataFromStorage();
+            
+            // Set default date fields to today
+            const todayStr = new Date().toISOString().split('T')[0];
+            if (document.getElementById('exp-date')) document.getElementById('exp-date').value = todayStr;
+            
+            // Check session
+            const savedSessionUser = localStorage.getItem('spendSmart_session_user');
+            if (savedSessionUser) {
+                currentUser = JSON.parse(savedSessionUser);
+                showWorkspace();
+            } else {
+                showAuthScreen();
+            }
+        };
+
+        function loadDataFromStorage() {
+            const storedUsers = localStorage.getItem('spendSmart_users');
+            const storedExpenses = localStorage.getItem('spendSmart_expenses');
+
+            if (storedUsers) {
+                users = JSON.parse(storedUsers);
+            } else {
+                users = DEFAULT_DEMO_USERS;
+                localStorage.setItem('spendSmart_users', JSON.stringify(users));
+            }
+
+            if (storedExpenses) {
+                expenses = JSON.parse(storedExpenses);
+            } else {
+                expenses = DEFAULT_DEMO_EXPENSES;
+                localStorage.setItem('spendSmart_expenses', JSON.stringify(expenses));
+            }
+        }
+
+        function saveDataToStorage() {
+            localStorage.setItem('spendSmart_users', JSON.stringify(users));
+            localStorage.setItem('spendSmart_expenses', JSON.stringify(expenses));
+            if (currentUser) {
+                localStorage.setItem('spendSmart_session_user', JSON.stringify(currentUser));
+            }
+        }
+
+        function formatINR(amount) {
+            const num = parseFloat(amount) || 0;
+            return '₹' + num.toLocaleString('en-IN', {
+                maximumFractionDigits: 2,
+                minimumFractionDigits: num % 1 === 0 ? 0 : 2
+            });
+        }
+
+        function getFormattedDate(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        /* ==========================================================================
+           AUTHENTICATION WORKFLOW
+           ========================================================================== */
+
+        function switchAuthTab(tab) {
+            document.getElementById('form-login').classList.add('hidden');
+            document.getElementById('form-register').classList.add('hidden');
+            document.getElementById('form-forgot').classList.add('hidden');
+
+            document.getElementById('tab-login-btn').className = "flex-1 py-2 text-center text-sm font-semibold border-b-2 border-transparent text-brand-muted hover:text-brand-text transition-colors";
+            document.getElementById('tab-register-btn').className = "flex-1 py-2 text-center text-sm font-semibold border-b-2 border-transparent text-brand-muted hover:text-brand-text transition-colors";
+
+            if (tab === 'login') {
+                document.getElementById('form-login').classList.remove('hidden');
+                document.getElementById('tab-login-btn').className = "flex-1 py-2 text-center text-sm font-semibold border-b-2 border-brand-blue text-brand-blue transition-colors";
+            } else if (tab === 'register') {
+                document.getElementById('form-register').classList.remove('hidden');
+                document.getElementById('tab-register-btn').className = "flex-1 py-2 text-center text-sm font-semibold border-b-2 border-brand-blue text-brand-blue transition-colors";
+            } else if (tab === 'forgot') {
+                document.getElementById('form-forgot').classList.remove('hidden');
+            }
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash text-sm';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye text-sm';
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+
+            const foundUser = users.find(u => u.email.toLowerCase() === email && u.password === password);
+            if (foundUser) {
+                currentUser = foundUser;
+                saveDataToStorage();
+                showWorkspace();
+                showToast("Welcome back, " + currentUser.name + "!", "success");
+            } else {
+                showToast("Invalid email or password.", "error");
+            }
+        }
+
+        function loadDemoAccount() {
+            document.getElementById('login-email').value = "aarav@college.edu.in";
+            document.getElementById('login-password').value = "password123";
+            handleLogin(new Event('submit'));
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const password = document.getElementById('reg-password').value;
+
+            if (users.some(u => u.email.toLowerCase() === email)) {
+                showToast("An account with this email already exists.", "error");
+                return;
+            }
+
+            pendingRegistration = {
+                id: "usr_" + Date.now(),
+                name: name,
+                email: email,
+                password: password,
+                verified: false,
+                monthlyBudget: 8000,
+                savingsGoal: { name: "New Headphones", target: 5000, saved: 0 }
+            };
+
+            // Generate 6-digit OTP code
+            activeOtpCode = Math.floor(100000 + Math.random() * 900000).toString();
+            openOtpModal(email);
+        }
+
+        function handleForgotPassword(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+            const user = users.find(u => u.email.toLowerCase() === email);
+            if (user) {
+                showToast("Password reset link sent to " + email, "success");
+                switchAuthTab('login');
+            } else {
+                showToast("Email address not found.", "error");
+            }
+        }
+
+        function openOtpModal(email) {
+            document.getElementById('otp-target-email').innerText = email;
+            document.getElementById('simulated-otp-code').innerText = activeOtpCode;
+            document.getElementById('otp-modal').classList.remove('hidden');
+
+            // Clear inputs
+            const inputs = document.querySelectorAll('#otp-inputs input');
+            inputs.forEach(i => i.value = '');
+            if (inputs[0]) inputs[0].focus();
+
+            startOtpTimer();
+        }
+
+        function closeOtpModal() {
+            document.getElementById('otp-modal').classList.add('hidden');
+            if (otpTimerInterval) clearInterval(otpTimerInterval);
+        }
+
+        function startOtpTimer() {
+            let seconds = 30;
+            document.getElementById('otp-timer').innerText = seconds;
+            document.getElementById('resend-otp-btn').disabled = true;
+
+            if (otpTimerInterval) clearInterval(otpTimerInterval);
+            otpTimerInterval = setInterval(() => {
+                seconds--;
+                document.getElementById('otp-timer').innerText = seconds;
+                if (seconds <= 0) {
+                    clearInterval(otpTimerInterval);
+                    document.getElementById('resend-otp-btn').disabled = false;
+                }
+            }, 1000);
+        }
+
+        function resendOtpCode() {
+            activeOtpCode = Math.floor(100000 + Math.random() * 900000).toString();
+            document.getElementById('simulated-otp-code').innerText = activeOtpCode;
+            showToast("New OTP sent!", "info");
+            startOtpTimer();
+        }
+
+        function moveOtpFocus(input, index) {
+            if (input.value.length === 1 && index < 5) {
+                const next = document.querySelectorAll('#otp-inputs input')[index + 1];
+                if (next) next.focus();
+            }
+        }
+
+        function verifyOtpCode() {
+            const inputs = document.querySelectorAll('#otp-inputs input');
+            let enteredCode = "";
+            inputs.forEach(i => enteredCode += i.value.trim());
+
+            if (enteredCode === activeOtpCode) {
+                closeOtpModal();
+                if (pendingRegistration) {
+                    pendingRegistration.verified = true;
+                    users.push(pendingRegistration);
+                    currentUser = pendingRegistration;
+                    pendingRegistration = null;
+                    saveDataToStorage();
+                    showWorkspace();
+                    showToast("Account verified and registered successfully!", "success");
+                }
+            } else {
+                showToast("Invalid OTP code. Please try again.", "error");
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('spendSmart_session_user');
+            showAuthScreen();
+            showToast("Logged out successfully.", "info");
+        }
+
+        function showAuthScreen() {
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('app-workspace').classList.add('hidden');
+        }
+
+        function showWorkspace() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-workspace').classList.remove('hidden');
+
+            // Update user top header details
+            const initials = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+            document.getElementById('user-avatar').innerText = initials;
+            document.getElementById('user-display-name').innerText = currentUser.name;
+            document.getElementById('user-display-email').innerText = currentUser.email;
+            document.getElementById('dropdown-user-name').innerText = currentUser.name;
+            document.getElementById('dropdown-user-email').innerText = currentUser.email;
+
+            navigateToView('dashboard');
+        }
+
+        function toggleUserDropdown() {
+            document.getElementById('user-dropdown').classList.toggle('hidden');
+        }
+
+        function toggleMobileSidebar() {
+            document.getElementById('nav-menu').classList.toggle('hidden');
+        }
+
+        /* ==========================================================================
+           NAVIGATION & VIEW SWITCHING
+           ========================================================================== */
+
+        function navigateToView(viewName) {
+            // Hide all views
+            ['dashboard', 'add-expense', 'my-expenses', 'budget-goals'].forEach(v => {
+                document.getElementById('view-' + v).classList.add('hidden');
+                const navBtn = document.getElementById('nav-' + v);
+                if (navBtn) {
+                    navBtn.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-white/5 hover:text-white";
+                }
+            });
+
+            // Show selected view
+            document.getElementById('view-' + viewName).classList.remove('hidden');
+            const activeNav = document.getElementById('nav-' + viewName);
+            if (activeNav) {
+                activeNav.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-white/10 text-white border border-white/10 shadow-sm";
+            }
+
+            // Close dropdown if open
+            document.getElementById('user-dropdown').classList.add('hidden');
+
+            // View-specific initialization
+            if (viewName === 'dashboard') {
+                renderDashboard();
+            } else if (viewName === 'my-expenses') {
+                renderExpensesTable();
+            } else if (viewName === 'budget-goals') {
+                renderBudgetAndGoalsPage();
+            }
+        }
+
+        /* ==========================================================================
+           DASHBOARD CALCULATIONS & INSIGHTS
+           ========================================================================== */
+
+        function getUserExpenses() {
+            if (!currentUser) return [];
+            return expenses.filter(e => e.userId === currentUser.id);
+        }
+
+        function getCurrentMonthExpenses() {
+            const userExps = getUserExpenses();
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+
+            return userExps.filter(e => {
+                const expDate = new Date(e.date);
+                return expDate.getFullYear() === currentYear && expDate.getMonth() === currentMonth;
+            });
+        }
+
+        function renderDashboard() {
+            const monthExps = getCurrentMonthExpenses();
+            const totalSpent = monthExps.reduce((sum, e) => sum + parseFloat(e.amount), 0);
+            const budget = currentUser.monthlyBudget || 8000;
+            const remaining = budget - totalSpent;
+            const pctUsed = budget > 0 ? (totalSpent / budget) * 100 : 0;
+
+            // 1. Summary Cards Updates
+            document.getElementById('dash-budget-val').innerText = formatINR(budget);
+            document.getElementById('dash-spent-val').innerText = formatINR(totalSpent);
+            document.getElementById('dash-tx-count').innerText = monthExps.length + " transactions recorded";
+
+            const remVal = document.getElementById('dash-remaining-val');
+            const remStatus = document.getElementById('dash-remaining-status');
+            const remIconBg = document.getElementById('dash-remaining-icon-bg');
+
+            if (remaining >= 0) {
+                remVal.innerText = formatINR(remaining);
+                remVal.className = "text-2xl font-bold text-brand-text tracking-tight";
+                remStatus.innerText = "Safe spending range";
+                remStatus.className = "text-[11px] text-brand-muted mt-0.5";
+                remIconBg.className = "w-8 h-8 rounded-lg bg-emerald-50 text-brand-teal flex items-center justify-center text-sm";
+            } else {
+                remVal.innerText = "Exceeded by " + formatINR(Math.abs(remaining));
+                remVal.className = "text-2xl font-bold text-brand-danger tracking-tight";
+                remStatus.innerText = "Over monthly budget limit!";
+                remStatus.className = "text-[11px] text-brand-danger font-semibold mt-0.5";
+                remIconBg.className = "w-8 h-8 rounded-lg bg-red-50 text-brand-danger flex items-center justify-center text-sm";
+            }
+
+            document.getElementById('dash-used-pct').innerText = Math.round(pctUsed) + "%";
+            document.getElementById('dash-used-ratio').innerText = formatINR(totalSpent) + " / " + formatINR(budget);
+            
+            const usedBar = document.getElementById('dash-used-bar');
+            usedBar.style.width = Math.min(pctUsed, 100) + "%";
+            if (pctUsed >= 100) {
+                usedBar.className = "bg-brand-danger h-full rounded-full transition-all duration-500";
+            } else if (pctUsed >= 80) {
+                usedBar.className = "bg-brand-warning h-full rounded-full transition-all duration-500";
+            } else {
+                usedBar.className = "bg-brand-blue h-full rounded-full transition-all duration-500";
+            }
+
+            // 2. Category Breakdown Progress Bars
+            renderCategoryBreakdown(monthExps, totalSpent);
+
+            // 3. Render Chart
+            renderChart(monthExps);
+
+            // 4. Smart Spending Insights Generator
+            generateSmartInsights(monthExps, totalSpent, budget, pctUsed);
+
+            // 5. Goal Widget Snapshot
+            renderGoalWidget();
+
+            // 6. Recent 5 Transactions
+            renderRecentTransactions(monthExps);
+        }
+
+        function renderCategoryBreakdown(monthExps, totalSpent) {
+            const categories = ["Food", "Transport", "College", "Shopping", "Entertainment", "Rent & Bills", "Health", "Other"];
+            const categoryTotals = {};
+            categories.forEach(c => categoryTotals[c] = 0);
+
+            monthExps.forEach(e => {
+                if (categoryTotals[e.category] !== undefined) {
+                    categoryTotals[e.category] += parseFloat(e.amount);
+                } else {
+                    categoryTotals["Other"] += parseFloat(e.amount);
+                }
+            });
+
+            // Sort categories highest to lowest
+            const sortedCat = Object.keys(categoryTotals)
+                .map(cat => ({ name: cat, amount: categoryTotals[cat] }))
+                .sort((a, b) => b.amount - a.amount);
+
+            const container = document.getElementById('category-progress-container');
+            container.innerHTML = "";
+
+            if (totalSpent === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 text-brand-muted">
+                        <i class="fa-solid fa-receipt text-3xl text-gray-300 mb-2"></i>
+                        <p class="text-xs">No expenses recorded for this month yet.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            sortedCat.forEach(cat => {
+                if (cat.amount === 0) return; // Skip zero categories for clean UI
+                const pct = totalSpent > 0 ? (cat.amount / totalSpent) * 100 : 0;
+                
+                const item = document.createElement('div');
+                item.className = "space-y-1";
+                item.innerHTML = `
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-semibold text-brand-text flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full ${getCategoryDotColor(cat.name)}"></span>
+                            ${cat.name}
+                        </span>
+                        <span class="font-bold text-brand-text">${formatINR(cat.amount)} <span class="text-[10px] font-normal text-brand-muted">(${Math.round(pct)}%)</span></span>
+                    </div>
+                    <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                        <div class="h-full ${getCategoryBarColor(cat.name)} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function getCategoryBarColor(cat) {
+            const colors = {
+                "Food": "bg-amber-500",
+                "Transport": "bg-blue-500",
+                "College": "bg-indigo-500",
+                "Shopping": "bg-pink-500",
+                "Entertainment": "bg-purple-500",
+                "Rent & Bills": "bg-red-500",
+                "Health": "bg-emerald-500",
+                "Other": "bg-slate-500"
+            };
+            return colors[cat] || "bg-brand-blue";
+        }
+
+        function getCategoryDotColor(cat) {
+            return getCategoryBarColor(cat);
+        }
+
+        function generateSmartInsights(monthExps, totalSpent, budget, pctUsed) {
+            const titleEl = document.getElementById('insight-title');
+            const bodyEl = document.getElementById('insight-body');
+            const tipEl = document.getElementById('insight-tip');
+
+            if (monthExps.length === 0) {
+                titleEl.innerText = "No Expense Data";
+                bodyEl.innerText = "Start logging your daily purchases to unlock automated financial insights and budget health tips.";
+                tipEl.innerText = "Tip: Set up your savings goal and log your first transaction today!";
+                return;
+            }
+
+            // Find highest category
+            const categoryTotals = {};
+            monthExps.forEach(e => {
+                categoryTotals[e.category] = (categoryTotals[e.category] || 0) + parseFloat(e.amount);
+            });
+            let highestCat = "";
+            let highestAmt = 0;
+            Object.keys(categoryTotals).forEach(c => {
+                if (categoryTotals[c] > highestAmt) {
+                    highestAmt = categoryTotals[c];
+                    highestCat = c;
+                }
+            });
+
+            if (pctUsed >= 100) {
+                titleEl.innerText = "Budget Exceeded!";
+                bodyEl.innerText = `You have used ${Math.round(pctUsed)}% of your limit. Your top spending category is ${highestCat} (${formatINR(highestAmt)}).`;
+                tipEl.innerText = "Action: Review non-essential purchases and pause discretionary spending.";
+            } else if (pctUsed >= 80) {
+                titleEl.innerText = "Approaching Budget Limit";
+                bodyEl.innerText = `You have spent ${Math.round(pctUsed)}% of your ₹${budget} budget. ${highestCat} accounts for the largest share.`;
+                tipEl.innerText = "Tip: Plan your remaining daily expenses carefully for the rest of the month.";
+            } else {
+                titleEl.innerText = `${highestCat} is your highest spend`;
+                bodyEl.innerText = `You have recorded ${monthExps.length} transactions totaling ${formatINR(totalSpent)}. You're well within your limit (${Math.round(pctUsed)}% used).`;
+                tipEl.innerText = "Tip: Keep up the habit of tracking daily small purchases!";
+            }
+        }
+
+        function renderGoalWidget() {
+            const goal = currentUser.savingsGoal || { name: "New Headphones", target: 5000, saved: 0 };
+            const pct = goal.target > 0 ? (goal.saved / goal.target) * 100 : 0;
+
+            document.getElementById('dash-goal-title').innerText = goal.name;
+            document.getElementById('dash-goal-pct').innerText = Math.round(pct) + "%";
+            document.getElementById('dash-goal-bar').style.width = Math.min(pct, 100) + "%";
+            document.getElementById('dash-goal-saved').innerText = formatINR(goal.saved);
+            document.getElementById('dash-goal-target').innerText = formatINR(goal.target);
+        }
+
+        function renderRecentTransactions(monthExps) {
+            const list = document.getElementById('recent-transactions-list');
+            list.innerHTML = "";
+
+            const sorted = [...monthExps].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+
+            if (sorted.length === 0) {
+                list.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center py-6 text-brand-muted">
+                            No recent transactions found. Click "Add New Expense" to create one.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            sorted.forEach(exp => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="p-3.5 pl-6 font-semibold">${escapeHtml(exp.description)}</td>
+                    <td class="p-3.5">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getCategoryBadgeStyle(exp.category)}">
+                            ${exp.category}
+                        </span>
+                    </td>
+                    <td class="p-3.5 text-brand-muted">${exp.date}</td>
+                    <td class="p-3.5 font-bold text-brand-text">${formatINR(exp.amount)}</td>
+                    <td class="p-3.5 text-right pr-6">
+                        <button onclick="promptDeleteExpense('${exp.id}')" class="text-red-500 hover:text-red-700 p-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                list.appendChild(tr);
+            });
+        }
+
+        function getCategoryBadgeStyle(cat) {
+            const styles = {
+                "Food": "bg-amber-50 text-amber-700 border-amber-200",
+                "Transport": "bg-blue-50 text-blue-700 border-blue-200",
+                "College": "bg-indigo-50 text-indigo-700 border-indigo-200",
+                "Shopping": "bg-pink-50 text-pink-700 border-pink-200",
+                "Entertainment": "bg-purple-50 text-purple-700 border-purple-200",
+                "Rent & Bills": "bg-red-50 text-red-700 border-red-200",
+                "Health": "bg-emerald-50 text-emerald-700 border-emerald-200",
+                "Other": "bg-slate-50 text-slate-700 border-slate-200"
+            };
+            return styles[cat] || "bg-gray-50 text-gray-700 border-gray-200";
+        }
+
+        /* ==========================================================================
+           CHART.JS VISUALIZATION
+           ========================================================================== */
+
+        function switchChartType(type) {
+            activeChartType = type;
+            document.getElementById('btn-chart-pie').className = type === 'pie' ? "px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-blue text-white" : "px-2.5 py-1 text-xs font-semibold rounded-lg bg-gray-100 text-brand-muted hover:bg-gray-200";
+            document.getElementById('btn-chart-bar').className = type === 'bar' ? "px-2.5 py-1 text-xs font-semibold rounded-lg bg-brand-blue text-white" : "px-2.5 py-1 text-xs font-semibold rounded-lg bg-gray-100 text-brand-muted hover:bg-gray-200";
+            renderDashboard();
+        }
+
+        function renderChart(monthExps) {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            if (activeChart) activeChart.destroy();
+
+            const categories = ["Food", "Transport", "College", "Shopping", "Entertainment", "Rent & Bills", "Health", "Other"];
+            const catData = categories.map(c => {
+                return monthExps.filter(e => e.category === c).reduce((sum, e) => sum + parseFloat(e.amount), 0);
+            });
+
+            const chartColors = [
+                '#F59E0B', '#3B82F6', '#6366F1', '#EC4899', '#A855F7', '#EF4444', '#10B981', '#64748B'
+            ];
+
+            activeChart = new Chart(ctx, {
+                type: activeChartType,
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        label: 'Spending (₹)',
+                        data: catData,
+                        backgroundColor: chartColors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { size: 10, family: 'Inter' }, boxWidth: 12 }
+                        }
+                    }
+                }
+            });
+        }
+
+        /* ==========================================================================
+           ADD EXPENSE WORKFLOW
+           ========================================================================== */
+
+        function updateCharCount(input) {
+            document.getElementById('desc-char-count').innerText = input.value.length + "/80";
+        }
+
+        let selectedReceiptData = null;
+
+        function handleReceiptSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (file.size > 5 * 1024 * 1024) {
+                showToast("File size must be under 5MB.", "error");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                selectedReceiptData = { name: file.name, type: file.type, data: e.target.result };
+                document.getElementById('receipt-preview-content').innerHTML = `
+                    <i class="fa-solid fa-file-circle-check text-2xl text-brand-teal"></i>
+                    <p class="text-xs font-semibold text-brand-teal">${escapeHtml(file.name)}</p>
+                    <p class="text-[10px] text-brand-muted">Attached successfully</p>
+                `;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleSaveExpense(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-save-exp');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Processing...`;
+
+            setTimeout(() => {
+                const amount = parseFloat(document.getElementById('exp-amount').value);
+                const category = document.getElementById('exp-category').value;
+                const date = document.getElementById('exp-date').value;
+                const description = document.getElementById('exp-description').value.trim();
+
+                const newExpense = {
+                    id: "exp_" + Date.now(),
+                    userId: currentUser.id,
+                    amount: amount,
+                    category: category,
+                    date: date,
+                    description: description,
+                    receipt: selectedReceiptData
+                };
+
+                expenses.push(newExpense);
+                saveDataToStorage();
+
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-check"></i> Save Expense`;
+
+                showToast("Expense of " + formatINR(amount) + " saved!", "success");
+                clearExpenseForm();
+                navigateToView('dashboard');
+            }, 400);
+        }
+
+        function clearExpenseForm() {
+            document.getElementById('form-add-expense').reset();
+            const todayStr = new Date().toISOString().split('T')[0];
+            document.getElementById('exp-date').value = todayStr;
+            document.getElementById('desc-char-count').innerText = "0/80";
+            selectedReceiptData = null;
+            document.getElementById('receipt-preview-content').innerHTML = `
+                <i class="fa-solid fa-cloud-arrow-up text-2xl text-brand-muted"></i>
+                <p class="text-xs font-semibold text-brand-text">Click or drag & drop receipt file here</p>
+                <p class="text-[10px] text-brand-muted">JPG, PNG or PDF up to 5MB</p>
+            `;
+        }
+
+        /* ==========================================================================
+           MY EXPENSES TABLE, FILTERING & CRUD
+           ========================================================================== */
+
+        function renderExpensesTable() {
+            const userExps = getUserExpenses();
+            const search = document.getElementById('filter-search').value.toLowerCase();
+            const cat = document.getElementById('filter-category').value;
+            const dateFrom = document.getElementById('filter-date-from').value;
+            const dateTo = document.getElementById('filter-date-to').value;
+
+            let filtered = userExps.filter(e => {
+                const matchSearch = e.description.toLowerCase().includes(search) || e.category.toLowerCase().includes(search);
+                const matchCat = cat === "ALL" || e.category === cat;
+                const matchFrom = !dateFrom || e.date >= dateFrom;
+                const matchTo = !dateTo || e.date <= dateTo;
+                return matchSearch && matchCat && matchFrom && matchTo;
+            });
+
+            // Apply Sorting
+            filtered.sort((a, b) => {
+                let valA = a[sortConfig.field];
+                let valB = b[sortConfig.field];
+                if (sortConfig.field === 'amount') {
+                    valA = parseFloat(valA);
+                    valB = parseFloat(valB);
+                }
+                if (valA < valB) return sortConfig.order === 'asc' ? -1 : 1;
+                if (valA > valB) return sortConfig.order === 'asc' ? 1 : -1;
+                return 0;
+            });
+
+            const tbody = document.getElementById('full-expenses-list');
+            tbody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-8 text-brand-muted">
+                            <i class="fa-solid fa-filter-circle-xmark text-3xl text-gray-300 mb-2"></i>
+                            <p class="text-xs font-semibold">No expenses found matching your filter criteria.</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filtered.forEach(exp => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="p-3.5 pl-6 font-semibold">${escapeHtml(exp.description)}</td>
+                    <td class="p-3.5">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${getCategoryBadgeStyle(exp.category)}">
+                            ${exp.category}
+                        </span>
+                    </td>
+                    <td class="p-3.5 text-brand-muted">${exp.date}</td>
+                    <td class="p-3.5 font-bold text-brand-text">${formatINR(exp.amount)}</td>
+                    <td class="p-3.5 text-center">
+                        ${exp.receipt ? `
+                            <button onclick="viewReceipt('${exp.id}')" class="text-brand-blue hover:underline text-xs font-semibold">
+                                <i class="fa-solid fa-paperclip mr-1"></i>View
+                            </button>
+                        ` : `<span class="text-gray-300 text-[10px]">None</span>`}
+                    </td>
+                    <td class="p-3.5 text-right pr-6 space-x-2">
+                        <button onclick="openEditModal('${exp.id}')" class="text-brand-blue hover:text-blue-800 p-1" title="Edit">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="promptDeleteExpense('${exp.id}')" class="text-red-500 hover:text-red-700 p-1" title="Delete">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleSort(field) {
+            if (sortConfig.field === field) {
+                sortConfig.order = sortConfig.order === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortConfig.field = field;
+                sortConfig.order = 'desc';
+            }
+
+            document.getElementById('sort-date-icon').className = sortConfig.field === 'date' ? (sortConfig.order === 'asc' ? 'fa-solid fa-sort-up ml-1 text-brand-blue' : 'fa-solid fa-sort-down ml-1 text-brand-blue') : 'fa-solid fa-sort ml-1';
+            document.getElementById('sort-amount-icon').className = sortConfig.field === 'amount' ? (sortConfig.order === 'asc' ? 'fa-solid fa-sort-up ml-1 text-brand-blue' : 'fa-solid fa-sort-down ml-1 text-brand-blue') : 'fa-solid fa-sort ml-1';
+
+            renderExpensesTable();
+        }
+
+        /* Edit Modal Workflow */
+        function openEditModal(id) {
+            const exp = expenses.find(e => e.id === id);
+            if (!exp) return;
+
+            document.getElementById('edit-exp-id').value = exp.id;
+            document.getElementById('edit-exp-amount').value = exp.amount;
+            document.getElementById('edit-exp-category').value = exp.category;
+            document.getElementById('edit-exp-date').value = exp.date;
+            document.getElementById('edit-exp-description').value = exp.description;
+
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        function handleUpdateExpense(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-exp-id').value;
+            const expIndex = expenses.findIndex(e => e.id === id);
+            if (expIndex !== -1) {
+                expenses[expIndex].amount = parseFloat(document.getElementById('edit-exp-amount').value);
+                expenses[expIndex].category = document.getElementById('edit-exp-category').value;
+                expenses[expIndex].date = document.getElementById('edit-exp-date').value;
+                expenses[expIndex].description = document.getElementById('edit-exp-description').value.trim();
+
+                saveDataToStorage();
+                closeEditModal();
+                renderExpensesTable();
+                showToast("Expense updated successfully!", "success");
+            }
+        }
+
+        /* Delete Modal Workflow */
+        function promptDeleteExpense(id) {
+            activeDeleteId = id;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.add('hidden');
+            activeDeleteId = null;
+        }
+
+        function confirmDeleteExpense() {
+            if (activeDeleteId) {
+                expenses = expenses.filter(e => e.id !== activeDeleteId);
+                saveDataToStorage();
+                closeDeleteModal();
+                renderExpensesTable();
+                renderDashboard();
+                showToast("Expense deleted.", "info");
+            }
+        }
+
+        /* Receipt Viewer Workflow */
+        function viewReceipt(id) {
+            const exp = expenses.find(e => e.id === id);
+            if (!exp || !exp.receipt) return;
+
+            document.getElementById('receipt-modal-title').innerText = exp.receipt.name;
+            const viewArea = document.getElementById('receipt-view-area');
+            
+            if (exp.receipt.type.includes('image')) {
+                viewArea.innerHTML = `<img src="${exp.receipt.data}" class="max-h-64 mx-auto rounded-lg shadow-sm border">`;
+            } else {
+                viewArea.innerHTML = `<p class="text-xs text-brand-muted"><i class="fa-solid fa-file-pdf text-3xl text-red-500 mb-2 block"></i>PDF Document Attached</p>`;
+            }
+
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        /* CSV Export */
+        function exportExpensesCSV() {
+            const userExps = getUserExpenses();
+            if (userExps.length === 0) {
+                showToast("No expenses to export.", "error");
+                return;
+            }
+
+            let csv = "Description,Category,Date,Amount (INR)\n";
+            userExps.forEach(e => {
+                csv += `"${e.description.replace(/"/g, '""')}",${e.category},${e.date},${e.amount}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('hidden', '');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `SpendSmart_Expenses_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("CSV Export downloaded!", "success");
+        }
+
+        /* ==========================================================================
+           BUDGET & GOALS PAGE LOGIC
+           ========================================================================== */
+
+        function renderBudgetAndGoalsPage() {
+            const budget = currentUser.monthlyBudget || 8000;
+            document.getElementById('budget-input-val').value = budget;
+
+            const monthExps = getCurrentMonthExpenses();
+            const totalSpent = monthExps.reduce((sum, e) => sum + parseFloat(e.amount), 0);
+            const remaining = budget - totalSpent;
+            const pctUsed = budget > 0 ? (totalSpent / budget) * 100 : 0;
+
+            document.getElementById('budget-page-pct').innerText = Math.round(pctUsed) + "%";
+            document.getElementById('budget-page-spent').innerText = formatINR(totalSpent);
+            document.getElementById('budget-page-remaining').innerText = formatINR(remaining);
+
+            const pageBar = document.getElementById('budget-page-bar');
+            pageBar.style.width = Math.min(pctUsed, 100) + "%";
+
+            const alertBanner = document.getElementById('budget-alert-banner');
+            if (pctUsed >= 100) {
+                alertBanner.className = "p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-red-50 text-red-700 border border-red-200";
+                alertBanner.innerHTML = `<i class="fa-solid fa-circle-exclamation text-lg"></i><span><strong>Critical Alert:</strong> You have reached 100% or more of your allocated monthly budget!</span>`;
+                alertBanner.classList.remove('hidden');
+            } else if (pctUsed >= 80) {
+                alertBanner.className = "p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-amber-50 text-amber-800 border border-amber-200";
+                alertBanner.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-lg"></i><span><strong>Warning:</strong> You have passed 80% of your planned monthly budget limit.</span>`;
+                alertBanner.classList.remove('hidden');
+            } else {
+                alertBanner.classList.add('hidden');
+            }
+
+            // Fill Savings Goal Form & Card
+            const goal = currentUser.savingsGoal || { name: "New Headphones", target: 5000, saved: 0 };
+            document.getElementById('goal-name-input').value = goal.name;
+            document.getElementById('goal-target-input').value = goal.target;
+            document.getElementById('goal-saved-input').value = goal.saved;
+
+            renderGoalCard(goal);
+        }
+
+        function saveMonthlyBudgetSetting() {
+            const val = parseFloat(document.getElementById('budget-input-val').value);
+            if (isNaN(val) || val <= 0) {
+                showToast("Please enter a valid positive budget amount.", "error");
+                return;
+            }
+
+            currentUser.monthlyBudget = val;
+            const userIdx = users.findIndex(u => u.id === currentUser.id);
+            if (userIdx !== -1) users[userIdx].monthlyBudget = val;
+
+            saveDataToStorage();
+            renderBudgetAndGoalsPage();
+            showToast("Monthly budget set to " + formatINR(val), "success");
+        }
+
+        function handleSaveGoal(e) {
+            e.preventDefault();
+            const name = document.getElementById('goal-name-input').value.trim();
+            const target = parseFloat(document.getElementById('goal-target-input').value);
+            const saved = parseFloat(document.getElementById('goal-saved-input').value);
+
+            const newGoal = { name: name, target: target, saved: saved };
+            currentUser.savingsGoal = newGoal;
+
+            const userIdx = users.findIndex(u => u.id === currentUser.id);
+            if (userIdx !== -1) users[userIdx].savingsGoal = newGoal;
+
+            saveDataToStorage();
+            renderGoalCard(newGoal);
+            showToast("Savings goal updated!", "success");
+        }
+
+        function toggleQuickAddGoalFundsModal() {
+            document.getElementById('add-funds-modal').classList.toggle('hidden');
+        }
+
+        function depositGoalFunds() {
+            const val = parseFloat(document.getElementById('quick-funds-amount').value);
+            if (isNaN(val) || val <= 0) {
+                showToast("Enter a valid deposit amount.", "error");
+                return;
+            }
+
+            if (!currentUser.savingsGoal) {
+                currentUser.savingsGoal = { name: "New Goal", target: 5000, saved: 0 };
+            }
+
+            currentUser.savingsGoal.saved += val;
+            const userIdx = users.findIndex(u => u.id === currentUser.id);
+            if (userIdx !== -1) users[userIdx].savingsGoal = currentUser.savingsGoal;
+
+            saveDataToStorage();
+            renderGoalCard(currentUser.savingsGoal);
+            document.getElementById('goal-saved-input').value = currentUser.savingsGoal.saved;
+            document.getElementById('quick-funds-amount').value = '';
+            toggleQuickAddGoalFundsModal();
+            showToast("Added " + formatINR(val) + " to " + currentUser.savingsGoal.name + "!", "success");
+        }
+
+        function renderGoalCard(goal) {
+            const pct = goal.target > 0 ? (goal.saved / goal.target) * 100 : 0;
+            const rem = Math.max(0, goal.target - goal.saved);
+
+            document.getElementById('goal-card-title').innerText = goal.name;
+            document.getElementById('goal-card-pct').innerText = Math.round(pct) + "% Completed";
+            document.getElementById('goal-card-bar').style.width = Math.min(pct, 100) + "%";
+            document.getElementById('goal-card-target').innerText = formatINR(goal.target);
+            document.getElementById('goal-card-saved').innerText = formatINR(goal.saved);
+            document.getElementById('goal-card-remaining').innerText = formatINR(rem);
+        }
+
+        /* ==========================================================================
+           UTILITY FUNCTIONS & TOAST NOTIFICATIONS
+           ========================================================================== */
+
+        function openBackendModal() {
+            document.getElementById('backend-modal').classList.remove('hidden');
+        }
+
+        function closeBackendModal() {
+            document.getElementById('backend-modal').classList.add('hidden');
+        }
+
+        function copyCode(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Code copied to clipboard!", "success");
+            });
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = type === 'success' ? 'bg-emerald-600 text-white' :
+                            type === 'error' ? 'bg-red-600 text-white' :
+                            'bg-brand-blue text-white';
+
+            toast.className = `p-3.5 rounded-xl shadow-lg text-xs font-semibold flex items-center justify-between pointer-events-auto fade-in ${bgClass}`;
+            toast.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-info'}"></i>
+                    <span>${escapeHtml(message)}</span>
+                </div>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
